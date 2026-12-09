@@ -30,9 +30,21 @@ contract LockedAlphaDepositTest is DepositScenarios {
     }
 
     function _expectCreationRefused(address candidate) private {
+        _expectCreationRefused(candidate, UID);
+    }
+
+    function _expectCreationRefused(address candidate, bytes32 uid) private {
         vm.prank(alice);
         vm.expectRevert(abi.encodeWithSelector(IAlphaVaultAbi.CloneContaminated.selector, candidate));
-        vault.createMailbox(NETUID1, UID);
+        vault.createMailbox(NETUID1, uid);
+    }
+
+    /// @dev One of the three accounts a first creation prepares: the mailbox, the subnet clone or its owner contract.
+    function _candidate(uint256 kind, bytes32 uid) private view returns (address) {
+        kind = bound(kind, 0, 2);
+        if (kind == 0) return _mailboxCandidate(alice, uid);
+        address clone = _cloneCandidate(TOKEN1, uid);
+        return kind == 1 ? clone : _ownerCandidate(clone);
     }
 
     function _strangerStakesFor(address candidate) private {
@@ -208,30 +220,31 @@ contract LockedAlphaDepositTest is DepositScenarios {
         _expectCreationRefused(candidate);
     }
 
-    function test_RevertWhen_MailboxCandidateOwnsTheSubnet() public {
-        address candidate = _mailboxCandidate(alice, UID);
+    function testFuzz_RevertWhen_CandidateOwnsTheSubnet(bytes32 uid, uint256 kind) public {
+        address candidate = _candidate(kind, uid);
         _setSubnetOwner(NETUID1, candidate);
-        _expectCreationRefused(candidate);
+        _expectCreationRefused(candidate, uid);
     }
 
-    function test_RevertWhen_CloneCandidateOwnsTheSubnet() public {
-        address candidate = _cloneCandidate(TOKEN1, UID);
-        _setSubnetOwner(NETUID1, candidate);
-        _expectCreationRefused(candidate);
+    function testFuzz_CreateMailbox_FreshUidSidestepsACandidateThatOwnsTheSubnet(bytes32 uid, uint256 kind) public {
+        _setSubnetOwner(NETUID1, _candidate(kind, uid));
+        bytes32 freshUid = keccak256(abi.encode(uid));
+
+        (address mailbox, address clone) = _create(alice, freshUid);
+
+        assertEq(mailbox, _mailboxCandidate(alice, freshUid));
+        assertEq(clone, _cloneCandidate(TOKEN1, freshUid));
+        _assertMailboxProtected(mailbox);
+        _assertCloneProtected(clone);
     }
 
-    function test_RevertWhen_CloneOwnerCandidateOwnsTheSubnet() public {
-        address candidate = _ownerCandidate(_cloneCandidate(TOKEN1, UID));
-        _setSubnetOwner(NETUID1, candidate);
-        _expectCreationRefused(candidate);
-    }
+    function testFuzz_CreateMailbox_AcceptsACandidateThatOwnsAnotherSubnet(bytes32 uid, uint256 kind) public {
+        _setSubnetOwner(NETUID2, _candidate(kind, uid));
 
-    function test_CreateMailbox_FreshUidSidestepsACandidateThatOwnsTheSubnet() public {
-        _setSubnetOwner(NETUID1, _cloneCandidate(TOKEN1, UID));
+        (address mailbox, address clone) = _create(alice, uid);
 
-        (address mailbox, address clone) = _create(alice, NEXT_UID);
-
-        assertEq(clone, _cloneCandidate(TOKEN1, NEXT_UID));
+        assertEq(mailbox, _mailboxCandidate(alice, uid));
+        assertEq(clone, _cloneCandidate(TOKEN1, uid));
         _assertMailboxProtected(mailbox);
         _assertCloneProtected(clone);
     }

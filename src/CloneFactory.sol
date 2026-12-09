@@ -58,7 +58,6 @@ contract CloneFactory {
 
     /// @dev A swap can import ownership roles that create future locks even if today's lock is zero, and
     ///      stake gifted before the clone refuses list growth already occupies the list that admits deposits.
-    ///      The subnet's owner is paid locked alpha it cannot refuse.
     ///      TAO gifts give their sender no authority over this account.
     function _requireClean(address candidate, uint16 netuid) private view {
         bytes32 coldkey = VaultReads.coldkeyOf(candidate);
