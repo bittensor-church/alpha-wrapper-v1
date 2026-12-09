@@ -1,11 +1,11 @@
 {
-  "batchClaimableTaoOf (20 distinct positions)": "717040",
-  "batchClaimableTaoOf (20 repeated ids)": "289540",
-  "claimableTaoOf": "40552",
-  "previewUnwrap": "91102",
-  "previewUnwrap (10 validators)": "183657",
-  "previewUnwrap: resolve a cut edge": "127400",
-  "previewWrap": "95225",
-  "sharesForAlpha": "94605",
-  "sharesForAlpha (10 validators)": "187161"
+  "batchClaimableTaoOf (20 distinct positions)": "717480",
+  "batchClaimableTaoOf (20 repeated ids)": "289980",
+  "claimableTaoOf": "40574",
+  "previewUnwrap": "91124",
+  "previewUnwrap (10 validators)": "183679",
+  "previewUnwrap: resolve a cut edge": "127422",
+  "previewWrap": "95269",
+  "sharesForAlpha": "94649",
+  "sharesForAlpha (10 validators)": "187205"
 }

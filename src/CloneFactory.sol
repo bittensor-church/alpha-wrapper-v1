@@ -65,7 +65,8 @@ contract CloneFactory {
         (bool owned,) = staking.getHotkeyOwner(coldkey);
         (bool swapped,) = staking.getColdkeyRoot(coldkey);
         if (
-            owned || swapped || staking.getOwnedHotkeys(coldkey).length != 0
+            owned || swapped || coldkey == VaultReads.subnetOwnerOf(netuid)
+                || staking.getOwnedHotkeys(coldkey).length != 0
                 || VaultReads.lockedAlphaOf(coldkey, netuid) != 0 || VaultReads.stakingHotkeyCount(coldkey) != 0
         ) revert IAlphaVaultAbi.CloneContaminated(candidate);
     }

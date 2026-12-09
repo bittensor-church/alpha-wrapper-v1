@@ -61,6 +61,8 @@ DEPLOY_TIMEOUT_SECONDS = 900
 # The localnet makes a block every 12 s, or every 0.25 s with fast blocks.
 BLOCK_TIMEOUT_SECONDS = 30
 EPOCH_MARGIN_SECONDS = 3
+# Room for a Sudo write, a simulated call and a mined revert before the next epoch.
+OWNER_CHECK_MARGIN_SECONDS = 12
 
 # Gas estimation fails on the Bittensor EVM; legacy transactions with an explicit price work.
 EVM_TX_FLAGS = ["--legacy", "--gas-price", "10000000000"]

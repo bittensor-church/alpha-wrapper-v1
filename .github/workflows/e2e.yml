@@ -56,7 +56,7 @@ jobs:
 
     services:
       subtensor:
-        image: ghcr.io/raofoundation/subtensor-localnet:v488@sha256:d8740be9c270ac9d7eea5cf40ae2aa4c4564ef706178b4e057a3a7c2a3f22fc1
+        image: ghcr.io/raofoundation/subtensor-localnet:v499@sha256:cd054254d2b99450646e09c75cf3ee5844734999f4d4ce95c2ced3b965e7a11e
         ports:
           - 9944:9944
           - 9945:9945

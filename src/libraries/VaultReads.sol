@@ -36,6 +36,10 @@ library VaultReads {
         (,, lockedAlpha,,) = IStaking(STAKING_PRECOMPILE).getColdkeyLock(coldkey, netuid);
     }
 
+    function subnetOwnerOf(uint16 netuid) internal view returns (bytes32 ownerColdkey) {
+        (, ownerColdkey,,,) = ISubnet(SUBNET_PRECOMPILE).getSubnetMetadata(netuid);
+    }
+
     function stakingHotkeyCount(bytes32 coldkey) internal view returns (uint64 total) {
         (, total) = IStaking(STAKING_PRECOMPILE).getStakingHotkeys(coldkey, 0, 1);
     }

@@ -82,7 +82,7 @@ image pinned in `.github/workflows/e2e.yml` does.
 | Staking `0x0805` | `getHotkeyOwner` | Reports a hotkey's owner record, which an all-subnet hotkey swap carrying the stake away clears; stake operations require that record. |
 | Staking `0x0805` | `getHotkeySuccessor` | The edge a per-subnet swap, or an all-subnet swap where the old hotkey held a seat, writes on the old hotkey; it clears when that hotkey becomes a swap destination or registers on the subnet again, or the subnet dissolves. |
 | Staking `0x0805` | `getRejectLockedAlpha` | Accounts reject incoming locked alpha by default, and this flag reports that setting. |
-| Staking `0x0805` | `getColdkeyRoot` | Reports whether an account carries coldkey-swap history. A swap into an account already in use, with a staking list, owned hotkeys or swap basket credits, records none. |
+| Staking `0x0805` | `getColdkeyRoot` | Reports whether an account carries coldkey-swap history. A swap records none on a destination that already holds settings or state of its own, or when its source has swapped away before. |
 | Staking `0x0805` | `getDefaultMinStake` | The minimum a partial unstake enforces, at or above the minimum on same-subnet moves and transfers; the vault applies it to every move, transfer and partial sale. |
 | Staking `0x0805` | `getNominatorMinRequiredStake` | The minimum a nominator may hold; the chain can sell smaller positions, or delete them unpaid if the sale fails. |
 | Staking `0x0805` | `moveStake` | A same-subnet move enforces the chain's transfer minimum, which is the lower of the two minimums. A move onto a hotkey the caller does not list is refused once its staking list holds 256 entries. |
@@ -94,6 +94,7 @@ image pinned in `.github/workflows/e2e.yml` does.
 | Subnet `0x0803` | `getNetworkRegistrationBlock` | Zero while a netuid is unregistered. |
 | Subnet `0x0803` | `getRegisteredSubnetCounter` | Steps on every registration and survives dissolution, so it tells subnet generations apart. |
 | Subnet `0x0803` | `getSubnetCapacityConfig` | Its tenth field is the owner's alpha-transfer switch. |
+| Subnet `0x0803` | `getSubnetMetadata` | Its second field is the coldkey that owns the subnet. The chain can pay that coldkey its share of emissions as locked alpha, which it cannot refuse. A coldkey that owns no hotkey becomes the owner only through a coldkey swap. |
 | Neuron `0x0804` | `tryAssociateHotkey` | Assigns the caller's coldkey as owner only when the hotkey has none, and succeeds silently otherwise. A newly owned hotkey joins the caller's staking list, so the call is refused once that list holds 256 entries. It is also refused for a hotkey reserved as a coldkey-swap destination, which anyone can reserve while it has no owner, and for a hotkey under the chain's hashed or post-quantum account schemes, which only an account of at least that scheme may own. |
 | Balance transfer `0x0800` | `transferAll` | Moves the caller's whole free balance to a Substrate account, signed as the caller, crediting it directly. With keep-alive off the amount includes the existential deposit the EVM balance hides, so a fresh destination always admits it and shows what the source showed. |
 

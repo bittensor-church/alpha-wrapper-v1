@@ -2,11 +2,12 @@
 
 A fresh vault is used so the scenario can poison the first candidates on the subnet.
 Stake and conviction can sit on different hotkeys; neither may be imported into
-accepted backing through a poisoned candidate. A fresh UID selects a clean candidate,
-whose clone and mailbox are each a hotkey (a mailbox its own, a subnet clone its owner
-contract's), so a coldkey swap into them is refused at execution, the owner contract
-refuses one that would grow its staking list, and both refuse locked alpha. An honest
-deposit still wraps and exits.
+accepted backing through a poisoned candidate. A mailbox candidate that owns the subnet
+is refused too, because the chain can pay the owner locked alpha, and it keeps the
+subnet to the end. A fresh UID selects a clean candidate, whose clone and mailbox are
+each a hotkey (a mailbox its own, a subnet clone its owner contract's), so a coldkey
+swap into them is refused at execution, the owner contract refuses one that would grow
+its staking list, and both refuse locked alpha. An honest deposit still wraps and exits.
 """
 import pytest
 
@@ -94,6 +95,14 @@ def test_poisoned_candidates_are_refused_and_accepted_clones_refuse_swaps_and_lo
         "createMailbox(uint256,bytes32)", netuid, mailbox_uid, error_args=(poisoned_mailbox,),
     )
 
+    owner_uid = random_bytes32()
+    _, owning_mailbox = env.candidate_addresses(token_id, netuid, owner_uid)
+    subnet_owner = env.subnet_owner(netuid)
+    env.assert_subnet_owner_candidate_refused(
+        netuid, owning_mailbox, 3_000_000, "a mailbox candidate that owns the subnet was accepted",
+        "createMailbox(uint256,bytes32)", netuid, owner_uid,
+    )
+
     env.vault_send(
         2_000_000, "fresh UID did not prepare protected addresses", "createMailbox(uint256,bytes32)",
         netuid, random_bytes32(),
@@ -161,3 +170,7 @@ def test_poisoned_candidates_are_refused_and_accepted_clones_refuse_swaps_and_lo
     exits.assert_drained(env, token_id, env.subnet_hotkey_pubkeys(0), receipt, "honest exit")
     assert env.stake(gift_hotkey, h160_to_substrate_b32(poisoned_clone), netuid) > 0, "rejected gift never entered backing"
     _assert_protected(clone, clone_owner)
+    assert env.subnet_owner(netuid).lower() == h160_to_substrate_b32(owning_mailbox).lower(), (
+        "the refused candidate should have owned the subnet through the honest wrap and exit"
+    )
+    extrinsics.set_subnet_owner(netuid, subnet_owner)

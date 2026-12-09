@@ -606,6 +606,26 @@ contract DepositLandingTest is DepositScenarios {
         assertEq(lens.totalStake(TOKEN1), 30 * ALPHA, "the position moved whole");
     }
 
+    function testFuzz_ReplaceClone_RetriesWithAFreshUidPastACandidateThatOwnsTheSubnet(
+        uint256 uidSeed,
+        bool ownerContract
+    ) public {
+        _depositAndWrap(alice, NETUID1, 30 * ALPHA);
+        _blockTheNextRotation();
+        bytes32 uid = keccak256(abi.encode("successor", uidSeed));
+        bytes32 retryUid = keccak256(abi.encode("retry", uidSeed));
+        address successor = _cloneCandidate(TOKEN1, uid);
+        address candidate = ownerContract ? _ownerCandidate(successor) : successor;
+        _setSubnetOwner(NETUID1, candidate);
+
+        vm.expectRevert(abi.encodeWithSelector(IAlphaVaultAbi.CloneContaminated.selector, candidate));
+        vault.replaceClone(TOKEN1, uid);
+
+        vault.replaceClone(TOKEN1, retryUid);
+        assertEq(vault.subnetClone(TOKEN1), _cloneCandidate(TOKEN1, retryUid), "the retry uid's clone");
+        assertEq(lens.totalStake(TOKEN1), 30 * ALPHA, "the position moved whole");
+    }
+
     function test_ReplacementOpensAtSixtyFourEntries() public {
         _depositAndWrap(alice, NETUID1, 30 * ALPHA);
         bytes32 cloneColdkey = _subnetColdkey(NETUID1);

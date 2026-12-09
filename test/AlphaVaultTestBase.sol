@@ -35,6 +35,7 @@ abstract contract AlphaVaultTestBase is RegistryTestHelper, IAlphaVaultAbi {
     address public alice = makeAddr("alice");
     address public bob = makeAddr("bob");
     address public strangerDonor = makeAddr("strangerDonor");
+    address public subnetOwner = makeAddr("subnetOwner");
 
     bytes32 public hotkey1 = keccak256("hotkey1");
     bytes32 public hotkey2 = keccak256("hotkey2");
@@ -98,6 +99,8 @@ abstract contract AlphaVaultTestBase is RegistryTestHelper, IAlphaVaultAbi {
         vm.etch(BALANCE_TRANSFER_PRECOMPILE, address(new MockBalanceTransfer()).code);
         MockSubnetPrecompile(SUBNET_PRECOMPILE).setRegisteredAt(uint16(NETUID1), 100);
         MockSubnetPrecompile(SUBNET_PRECOMPILE).setRegisteredAt(uint16(NETUID2), 200);
+        _setSubnetOwner(NETUID1, subnetOwner);
+        _setSubnetOwner(NETUID2, subnetOwner);
         // Etching copies code, not constructor storage; seed chain thresholds explicitly.
         MockStaking(STAKING_PRECOMPILE).setChainMinStake(CHAIN_MIN_STAKE);
         MockStaking(STAKING_PRECOMPILE).setChainMinTransfer(CHAIN_MIN_TRANSFER);
@@ -397,9 +400,14 @@ abstract contract AlphaVaultTestBase is RegistryTestHelper, IAlphaVaultAbi {
         MockSubnetPrecompile(SUBNET_PRECOMPILE).setDissolving(uint16(netuid), value);
     }
 
+    function _setSubnetOwner(uint256 netuid, address owner) internal {
+        MockSubnetPrecompile(SUBNET_PRECOMPILE).setSubnetOwner(uint16(netuid), _toSubstrate(owner));
+    }
+
     function _registerSubnet(uint256 netuid, bytes32 hotkey) internal {
         _setValidators(netuid, _hotkeys(hotkey), _weights(BPS_BASE));
         _setRegBlock(netuid, 300);
+        _setSubnetOwner(netuid, subnetOwner);
     }
 
     function _simulateTaoAwardedOnDissolution(uint256 tokenId, uint256 taoAmount) internal {

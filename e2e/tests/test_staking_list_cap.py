@@ -11,9 +11,10 @@ pile and the position reads short. Every stake move on chain walks the clone's w
 staking list, so this is the costliest list the vault allows a sync on: it collects the
 merged pile and the ten strays onto the parking hotkey and must stay within the gas the
 runbook quotes. The registry then names a fresh validator, and a rebalance and a deposit
-onto it revert `StakingListFull`. `replaceClone` moves the parked position and all of the
-clone's TAO to a fresh clone that lists only the parking hotkey, the deposit lands,
-carrying the parked pile onto the fresh validator, and the token exits in full.
+onto it revert `StakingListFull`. A successor candidate that owns the subnet is refused
+and keeps the subnet to the end. `replaceClone` with a fresh UID moves the parked position
+and all of the clone's TAO to a fresh clone that lists only the parking hotkey, the deposit
+lands, carrying the parked pile onto the fresh validator, and the token exits in full.
 
 Gas rows: deposit and `previewUnwrap` on the fresh clone; deposit, partial exit and
 `previewUnwrap` on the full list; the sync; the replacement; deposit, `previewUnwrap` and
@@ -23,7 +24,7 @@ import pytest
 
 from alpha_e2e import bootstrap, chain, config, exits, extrinsics
 from alpha_e2e.environment import random_bytes32
-from alpha_e2e.substrate import h160_to_ss58
+from alpha_e2e.substrate import h160_to_ss58, h160_to_substrate_b32
 
 STRANGER = "//CapStranger"
 OWNER = "//CapOwner"
@@ -162,6 +163,13 @@ def test_list_reaches_the_cap_syncs_there_and_replacement_reopens_it(env, recove
     assert tao_shown == (config.RAO_PER_TAO - config.EXISTENTIAL_DEPOSIT_RAO) * config.WEI_PER_RAO, (
         f"a fresh account shows 1 TAO less the existential deposit, the clone shows {tao_shown} wei"
     )
+    owner_uid = random_bytes32()
+    owning_successor, _ = env.candidate_addresses(token_id, netuid, owner_uid)
+    subnet_owner = env.subnet_owner(netuid)
+    env.assert_subnet_owner_candidate_refused(
+        netuid, owning_successor, 4_000_000, "Cap: a successor candidate that owns the subnet was accepted",
+        "replaceClone(uint256,bytes32)", token_id, owner_uid,
+    )
     receipt = env.replace_clone(token_id, random_bytes32(), "Cap: replacing the clone failed")
     replace_block = chain.receipt_block_number(receipt, "Cap: replacement")
     successor = env.clone_address(token_id)
@@ -198,3 +206,7 @@ def test_list_reaches_the_cap_syncs_there_and_replacement_reopens_it(env, recove
         hotkeys=[parking_hotkey, spare],
     )
     exits.assert_drained(env, token_id, [parking_hotkey, spare], receipt, "Cap, successor: full exit")
+    assert env.subnet_owner(netuid).lower() == h160_to_substrate_b32(owning_successor).lower(), (
+        "the refused candidate should have owned the subnet through the replacement and the exit"
+    )
+    extrinsics.set_subnet_owner(netuid, subnet_owner)

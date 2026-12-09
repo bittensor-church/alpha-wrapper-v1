@@ -43,8 +43,8 @@ Holders rely on:
 
 ## Why clone contamination matters
 
-A coldkey swap can plant locks and ownership roles on any account that holds no
-stake, including a future mailbox or subnet clone. Locked alpha priced as
+A coldkey swap can plant locks and ownership roles on any account that is not a
+hotkey, including a future mailbox or subnet clone. Locked alpha priced as
 backing would let an attacker mint shares, exit with honest holders' unlocked
 alpha and leave them the locked remainder.
 

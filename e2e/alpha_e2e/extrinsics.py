@@ -401,7 +401,7 @@ def network_registration_block(netuid: int, *, chain_endpoint: str = config.CHAI
         return int(client.query(_sdk().storage.SubtensorModule.NetworkRegisteredAt, [netuid]))
 
 
-def _set_subnet_u64(item: bytes, netuid: int, value: int, chain_endpoint: str) -> str:
+def _set_subnet_entry(item: bytes, netuid: int, encoded: bytes, chain_endpoint: str) -> str:
     """Write one entry of a per-netuid `SubtensorModule` map through Sudo."""
     import xxhash
 
@@ -414,8 +414,21 @@ def _set_subnet_u64(item: bytes, netuid: int, value: int, chain_endpoint: str) -
     key = twox128(b"SubtensorModule") + twox128(item) + netuid.to_bytes(2, "little")
     with _connect(chain_endpoint) as client:
         return _submit(client, _sudo(
-            client, _sdk().calls.System.set_storage(items=[(key, value.to_bytes(8, "little"))]),
+            client, _sdk().calls.System.set_storage(items=[(key, encoded)]),
         ))
+
+
+def _set_subnet_u64(item: bytes, netuid: int, value: int, chain_endpoint: str) -> str:
+    return _set_subnet_entry(item, netuid, value.to_bytes(8, "little"), chain_endpoint)
+
+
+def set_subnet_owner(
+    netuid: int, coldkey_pubkey: str, *, chain_endpoint: str = config.CHAIN_ENDPOINT,
+) -> str:
+    """Hand a live subnet to another coldkey through Sudo."""
+    return _set_subnet_entry(
+        b"SubnetOwner", netuid, bytes.fromhex(coldkey_pubkey.removeprefix("0x")), chain_endpoint,
+    )
 
 
 def set_network_registration_block(

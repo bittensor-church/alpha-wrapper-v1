@@ -17,6 +17,9 @@ interface ISubnet {
         uint16 adjustmentInterval, uint16 targetRegistrationsPerInterval, uint16 minNonImmuneUids,
         uint16 immuneOwnerUidsLimit, uint16 bondsPenalty, bool ownerCutEnabled,
         bool transfersEnabled, uint16 maxRegistrationsPerBlock, uint8 mechanismCount);
+
+    function getSubnetMetadata(uint16 netuid) external view returns (
+        bytes memory tokenSymbol, bytes32 owner, bytes32 ownerHotkey, uint16 tempo, uint8 recycleOrBurn);
 }
 
 address constant SUBNET_PRECOMPILE = 0x0000000000000000000000000000000000000803;

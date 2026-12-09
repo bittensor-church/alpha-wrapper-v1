@@ -38,18 +38,18 @@ available, subject to backing, minimums and pool execution.
 A coldkey can conviction-lock its alpha on a subnet. The chain refuses to
 unstake locked alpha, and a same-subnet transfer carries the lock along once the
 sender's unlocked alpha is spent. Accounts refuse incoming locked alpha by
-default, but a coldkey swap into an account that stakes nothing copies the
-source's flag and locks onto it.
+default, but a coldkey swap carries the source's locks onto any account that is
+not a hotkey.
 
 The vault keeps locked alpha out of backing:
 
 - Mailboxes and subnet clones are created through `createMailbox` before they
-  are funded. Creation rejects candidates that carry a lock, swap history,
-  ownership roles or staking-list entries (`CloneContaminated`; retry with a
-  fresh UID), then makes each accepted account a hotkey, a mailbox its own and
-  a subnet clone its owner contract's, because the chain refuses coldkey swaps into
-  existing hotkeys even at zero stake, and has both refuse staking-list growth
-  by others.
+  are funded. Creation rejects a candidate that carries a lock, swap history,
+  hotkey ownership or staking-list entries, or that owns the subnet it is
+  created for (`CloneContaminated`; retry with a fresh UID), then makes each
+  accepted account a hotkey, a mailbox its own and a subnet clone its owner
+  contract's, because the chain refuses coldkey swaps into existing hotkeys
+  even at zero stake, and has both refuse staking-list growth by others.
 - `wrap` reverts `LockedDeposit` while the caller's mailbox holds a lock.
 - Priced operations and quotes revert `LockedBacking` while the subnet clone
   holds a lock. The lock blocks the clone as a whole, because the locked stake

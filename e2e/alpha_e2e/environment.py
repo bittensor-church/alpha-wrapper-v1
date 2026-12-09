@@ -289,6 +289,12 @@ class Environment:
             config.SUBNET_PRECOMPILE, "getRegisteredSubnetCounter(uint16)(uint64)", netuid,
         ))
 
+    def subnet_owner(self, netuid: int) -> str:
+        """The subnet's owner coldkey, read through the precompile the factory reads."""
+        return chain.cast_call_lines(
+            config.SUBNET_PRECOMPILE, "getSubnetMetadata(uint16)(bytes,bytes32,bytes32,uint16,uint8)", netuid,
+        )[1]
+
     def is_subnet_dissolving(self, netuid: int) -> Optional[bool]:
         """Whether the chain still reports the netuid mid-dissolution; None when
         the probe fails (the RPC can flap while the chain tears a subnet down)."""
@@ -363,16 +369,21 @@ class Environment:
         assert chain.receipt_ok(receipt), self._revert_detail(message, receipt, signature, args)
         return receipt
 
+    @staticmethod
+    def _keep_clear_of_epoch(netuid: int, margin_seconds: float) -> None:
+        """Wait out `netuid`'s next epoch when it is due within `margin_seconds`."""
+        seconds_per_block, tempo, last_epoch = extrinsics.epoch_schedule(netuid)
+        margin_blocks = 1 + math.ceil(margin_seconds / seconds_per_block)
+        if last_epoch + tempo - chain.cast_block_number() <= margin_blocks:
+            extrinsics.wait_for_epoch(netuid, timeout=(tempo + 2) * config.BLOCK_TIMEOUT_SECONDS)
+
     def vault_send_between_epochs(
         self, netuid: int, gas_limit: int, message: str, signature: str, *args,
         private_key: Optional[str] = None, label: Optional[str] = None,
     ) -> dict:
         """`vault_send` timed so that no epoch of `netuid` lands in the transaction's block:
         stake read either side of that block then differs only by what the call moved."""
-        seconds_per_block, tempo, last_epoch = extrinsics.epoch_schedule(netuid)
-        margin_blocks = 1 + math.ceil(config.EPOCH_MARGIN_SECONDS / seconds_per_block)
-        if last_epoch + tempo - chain.cast_block_number() <= margin_blocks:
-            extrinsics.wait_for_epoch(netuid, timeout=(tempo + 2) * config.BLOCK_TIMEOUT_SECONDS)
+        self._keep_clear_of_epoch(netuid, config.EPOCH_MARGIN_SECONDS)
         receipt = self.vault_send(gas_limit, message, signature, *args, private_key=private_key, label=label)
         block = chain.receipt_block_number(receipt, message)
         assert extrinsics.last_epoch_block(netuid, block) < block, (
@@ -419,6 +430,20 @@ class Environment:
             "as a burned precompile dispatch or an out-of-gas run would"
         )
         return receipt
+
+    def assert_subnet_owner_candidate_refused(
+        self, netuid: int, candidate: str, gas_limit: int, message: str, signature: str, *args,
+    ) -> None:
+        """Make `candidate` the subnet's owner and assert the vault call refuses it for that alone:
+        the chain pays the owner at each epoch, and a paid candidate would be refused for its stake."""
+        self._keep_clear_of_epoch(netuid, config.OWNER_CHECK_MARGIN_SECONDS)
+        extrinsics.set_subnet_owner(netuid, substrate.h160_to_substrate_b32(candidate))
+        self.assert_vault_reverts_with(
+            "CloneContaminated(address)", gas_limit, message, signature, *args, error_args=(candidate,),
+        )
+        assert not extrinsics.staking_hotkeys(substrate.h160_to_ss58(candidate)), (
+            f"{message}: an epoch paid the candidate before the call, so ownership alone was not shown"
+        )
 
     def create_mailbox(self, netuid: int, private_key: Optional[str] = None) -> dict:
         """Prepare the caller's protected mailbox (and the subnet clone, for the first caller)
