@@ -208,6 +208,34 @@ contract LockedAlphaDepositTest is DepositScenarios {
         _expectCreationRefused(candidate);
     }
 
+    function test_RevertWhen_MailboxCandidateOwnsTheSubnet() public {
+        address candidate = _mailboxCandidate(alice, UID);
+        _setSubnetOwner(NETUID1, candidate);
+        _expectCreationRefused(candidate);
+    }
+
+    function test_RevertWhen_CloneCandidateOwnsTheSubnet() public {
+        address candidate = _cloneCandidate(TOKEN1, UID);
+        _setSubnetOwner(NETUID1, candidate);
+        _expectCreationRefused(candidate);
+    }
+
+    function test_RevertWhen_CloneOwnerCandidateOwnsTheSubnet() public {
+        address candidate = _ownerCandidate(_cloneCandidate(TOKEN1, UID));
+        _setSubnetOwner(NETUID1, candidate);
+        _expectCreationRefused(candidate);
+    }
+
+    function test_CreateMailbox_FreshUidSidestepsACandidateThatOwnsTheSubnet() public {
+        _setSubnetOwner(NETUID1, _cloneCandidate(TOKEN1, UID));
+
+        (address mailbox, address clone) = _create(alice, NEXT_UID);
+
+        assertEq(clone, _cloneCandidate(TOKEN1, NEXT_UID));
+        _assertMailboxProtected(mailbox);
+        _assertCloneProtected(clone);
+    }
+
     function test_RevertWhen_MailboxCandidateAlreadyStakes() public {
         address candidate = _mailboxCandidate(alice, UID);
         _strangerStakesFor(candidate);

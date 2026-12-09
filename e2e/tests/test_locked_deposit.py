@@ -2,11 +2,12 @@
 
 A fresh vault is used so the scenario can poison the first candidates on the subnet.
 Stake and conviction can sit on different hotkeys; neither may be imported into
-accepted backing through a poisoned candidate. A fresh UID selects a clean candidate,
-whose clone and mailbox are each a hotkey (a mailbox its own, a subnet clone its owner
-contract's), so a coldkey swap into them is refused at execution, the owner contract
-refuses one that would grow its staking list, and both refuse locked alpha. An honest
-deposit still wraps and exits.
+accepted backing through a poisoned candidate. A candidate that owns the subnet is
+refused too, because the chain pays the owner locked alpha. A fresh UID selects a
+clean candidate, whose clone and mailbox are each a hotkey (a mailbox its own, a subnet
+clone its owner contract's), so a coldkey swap into them is refused at execution, the
+owner contract refuses one that would grow its staking list, and both refuse locked
+alpha. An honest deposit still wraps and exits.
 """
 import pytest
 
@@ -93,6 +94,16 @@ def test_poisoned_candidates_are_refused_and_accepted_clones_refuse_swaps_and_lo
         "CloneContaminated(address)", 3_000_000, "contaminated mailbox candidate was accepted",
         "createMailbox(uint256,bytes32)", netuid, mailbox_uid, error_args=(poisoned_mailbox,),
     )
+
+    owner_uid = random_bytes32()
+    owning_clone, _ = env.candidate_addresses(token_id, netuid, owner_uid)
+    subnet_owner = env.subnet_owner(netuid)
+    extrinsics.set_subnet_owner(netuid, h160_to_substrate_b32(owning_clone))
+    env.assert_vault_reverts_with(
+        "CloneContaminated(address)", 3_000_000, "a candidate that owns the subnet was accepted",
+        "createMailbox(uint256,bytes32)", netuid, owner_uid, error_args=(owning_clone,),
+    )
+    extrinsics.set_subnet_owner(netuid, subnet_owner)
 
     env.vault_send(
         2_000_000, "fresh UID did not prepare protected addresses", "createMailbox(uint256,bytes32)",

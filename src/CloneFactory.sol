@@ -58,6 +58,7 @@ contract CloneFactory {
 
     /// @dev A swap can import ownership roles that create future locks even if today's lock is zero, and
     ///      stake gifted before the clone refuses list growth already occupies the list that admits deposits.
+    ///      The subnet's owner is paid locked alpha it cannot refuse.
     ///      TAO gifts give their sender no authority over this account.
     function _requireClean(address candidate, uint16 netuid) private view {
         bytes32 coldkey = VaultReads.coldkeyOf(candidate);
@@ -65,7 +66,8 @@ contract CloneFactory {
         (bool owned,) = staking.getHotkeyOwner(coldkey);
         (bool swapped,) = staking.getColdkeyRoot(coldkey);
         if (
-            owned || swapped || staking.getOwnedHotkeys(coldkey).length != 0
+            owned || swapped || coldkey == VaultReads.subnetOwnerOf(netuid)
+                || staking.getOwnedHotkeys(coldkey).length != 0
                 || VaultReads.lockedAlphaOf(coldkey, netuid) != 0 || VaultReads.stakingHotkeyCount(coldkey) != 0
         ) revert IAlphaVaultAbi.CloneContaminated(candidate);
     }

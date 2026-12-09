@@ -289,6 +289,12 @@ class Environment:
             config.SUBNET_PRECOMPILE, "getRegisteredSubnetCounter(uint16)(uint64)", netuid,
         ))
 
+    def subnet_owner(self, netuid: int) -> str:
+        """The subnet's owner coldkey, read through the precompile the factory reads."""
+        return chain.cast_call_lines(
+            config.SUBNET_PRECOMPILE, "getSubnetMetadata(uint16)(bytes,bytes32,bytes32,uint16,uint8)", netuid,
+        )[1]
+
     def is_subnet_dissolving(self, netuid: int) -> Optional[bool]:
         """Whether the chain still reports the netuid mid-dissolution; None when
         the probe fails (the RPC can flap while the chain tears a subnet down)."""

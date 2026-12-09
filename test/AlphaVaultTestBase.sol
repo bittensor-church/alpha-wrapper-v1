@@ -397,6 +397,10 @@ abstract contract AlphaVaultTestBase is RegistryTestHelper, IAlphaVaultAbi {
         MockSubnetPrecompile(SUBNET_PRECOMPILE).setDissolving(uint16(netuid), value);
     }
 
+    function _setSubnetOwner(uint256 netuid, address owner) internal {
+        MockSubnetPrecompile(SUBNET_PRECOMPILE).setSubnetOwner(uint16(netuid), _toSubstrate(owner));
+    }
+
     function _registerSubnet(uint256 netuid, bytes32 hotkey) internal {
         _setValidators(netuid, _hotkeys(hotkey), _weights(BPS_BASE));
         _setRegBlock(netuid, 300);

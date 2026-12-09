@@ -45,11 +45,11 @@ The vault keeps locked alpha out of backing:
 
 - Mailboxes and subnet clones are created through `createMailbox` before they
   are funded. Creation rejects candidates that carry a lock, swap history,
-  ownership roles or staking-list entries (`CloneContaminated`; retry with a
-  fresh UID), then makes each accepted account a hotkey, a mailbox its own and
-  a subnet clone its owner contract's, because the chain refuses coldkey swaps into
-  existing hotkeys even at zero stake, and has both refuse staking-list growth
-  by others.
+  hotkey or subnet ownership, or staking-list entries (`CloneContaminated`;
+  retry with a fresh UID), then makes each accepted account a hotkey, a mailbox
+  its own and a subnet clone its owner contract's, because the chain refuses
+  coldkey swaps into existing hotkeys even at zero stake, and has both refuse
+  staking-list growth by others.
 - `wrap` reverts `LockedDeposit` while the caller's mailbox holds a lock.
 - Priced operations and quotes revert `LockedBacking` while the subnet clone
   holds a lock. The lock blocks the clone as a whole, because the locked stake

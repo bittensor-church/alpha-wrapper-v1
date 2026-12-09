@@ -606,6 +606,16 @@ contract DepositLandingTest is DepositScenarios {
         assertEq(lens.totalStake(TOKEN1), 30 * ALPHA, "the position moved whole");
     }
 
+    function test_RevertWhen_ReplacementCandidateOwnsTheSubnet() public {
+        _depositAndWrap(alice, NETUID1, 30 * ALPHA);
+        _blockTheNextRotation();
+        address candidate = _cloneCandidate(TOKEN1, FRESH_UID);
+        _setSubnetOwner(NETUID1, candidate);
+
+        vm.expectRevert(abi.encodeWithSelector(IAlphaVaultAbi.CloneContaminated.selector, candidate));
+        vault.replaceClone(TOKEN1, FRESH_UID);
+    }
+
     function test_ReplacementOpensAtSixtyFourEntries() public {
         _depositAndWrap(alice, NETUID1, 30 * ALPHA);
         bytes32 cloneColdkey = _subnetColdkey(NETUID1);

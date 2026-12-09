@@ -8,6 +8,7 @@ contract MockSubnetPrecompile is ISubnet {
     mapping(uint16 => uint64) private _registrations;
     mapping(uint16 => bool) private _dissolving;
     mapping(uint16 => bool) private _transfersDisabled;
+    mapping(uint16 => bytes32) private _owner;
 
     function setRegisteredAt(uint16 netuid, uint64 blockNumber) external {
         _registeredAt[netuid] = blockNumber;
@@ -23,6 +24,10 @@ contract MockSubnetPrecompile is ISubnet {
 
     function setTransfersEnabled(uint16 netuid, bool value) external {
         _transfersDisabled[netuid] = !value;
+    }
+
+    function setSubnetOwner(uint16 netuid, bytes32 coldkey) external {
+        _owner[netuid] = coldkey;
     }
 
     function getNetworkRegistrationBlock(uint16 netuid) external view returns (uint64) {
@@ -43,5 +48,9 @@ contract MockSubnetPrecompile is ISubnet {
         returns (uint16, uint16, uint16, uint16, uint16, uint16, uint16, uint16, bool, bool, uint16, uint8)
     {
         return (0, 0, 0, 0, 0, 0, 0, 0, false, !_transfersDisabled[netuid], 0, 0);
+    }
+
+    function getSubnetMetadata(uint16 netuid) external view returns (bytes memory, bytes32, bytes32, uint16, uint8) {
+        return ("", _owner[netuid], bytes32(0), 0, 0);
     }
 }
